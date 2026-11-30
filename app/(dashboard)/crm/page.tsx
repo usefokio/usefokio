@@ -218,7 +218,7 @@ export default function CrmDashboard() {
       acaoHref: null,
     },
     {
-      href: "/crm/resultados",
+      href: "/crm/resultados-teste",
       icon: <IcoResultados />,
       titulo: "Resultados",
       descricao: "Relatórios e análises do seu negócio",

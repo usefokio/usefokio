@@ -258,15 +258,10 @@ function FinanceiroSubItems({ pathname }: { pathname: string }) {
         onMouseLeave={e => { if (!isContas) e.currentTarget.style.background = "transparent"; }}>
         <span style={{ whiteSpace: "nowrap" }}>Contas Bancárias</span>
       </Link>
-      <Link href="/crm/resultados" style={linkStylePath("/crm/resultados")}
-        onMouseEnter={e => { if (!isResultados) e.currentTarget.style.background = "var(--color-background-secondary)"; }}
-        onMouseLeave={e => { if (!isResultados) e.currentTarget.style.background = "transparent"; }}>
-        <span style={{ whiteSpace: "nowrap" }}>Resultados</span>
-      </Link>
       <Link href="/crm/resultados-teste" style={linkStylePath("/crm/resultados-teste")}
         onMouseEnter={e => { if (!isResultadosTeste) e.currentTarget.style.background = "var(--color-background-secondary)"; }}
         onMouseLeave={e => { if (!isResultadosTeste) e.currentTarget.style.background = "transparent"; }}>
-        <span style={{ whiteSpace: "nowrap" }}>Resultados (teste)</span>
+        <span style={{ whiteSpace: "nowrap" }}>Resultados</span>
       </Link>
       <Link href="/crm/fluxo" style={linkStylePath("/crm/fluxo")}
         onMouseEnter={e => { if (!isFluxo) e.currentTarget.style.background = "var(--color-background-secondary)"; }}
