@@ -150,7 +150,7 @@ export default function ResultadosTestePage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--color-text-primary)", margin: "0 0 4px" }}>
-            Resultados (teste) • {ano}
+            Resultados • {ano}
           </h1>
           <p style={{ fontSize: 13, color: "var(--color-text-secondary)", margin: 0 }}>
             {regime === "competencia" ? "Regime de Competência" : "Regime de Caixa"}

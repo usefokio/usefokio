@@ -184,7 +184,7 @@ export default function PanoramaTestePage() {
           </button>
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--color-text-primary)", margin: "0 0 2px" }}>
-              Panorama (teste)
+              Panorama
             </h1>
             <p style={{ fontSize: 13, color: "var(--color-text-secondary)", margin: 0 }}>
               {PRIMEIRO_ANO_HISTORICO} a {ultimoAno} · {fonte}
