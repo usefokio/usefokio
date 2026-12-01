@@ -31,6 +31,7 @@ type FormData = {
   total: string;
   discount: string;
   other_expenses: string;
+  data_lancamento: string;
   data_evento: string;
   hora_evento: string;
   local_evento: string;
@@ -73,7 +74,7 @@ type ParcelaPreview = { vencimento: string; valor: number; label: string };
 const EMPTY: FormData = {
   nome: "", cliente_id: "", categoria: "", canal_origem: "", status: "em_aberto",
   total: "", discount: "0", other_expenses: "0",
-  data_evento: "", hora_evento: "", local_evento: "", cidade_evento: "", estado_evento: "", convidados: "",
+  data_lancamento: "", data_evento: "", hora_evento: "", local_evento: "", cidade_evento: "", estado_evento: "", convidados: "",
   local_cerimonia: "", local_recepcao: "", eh_casamento: false, observacoes: "",
 };
 
@@ -152,7 +153,7 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
   const router        = useRouter();
   const { fotografo } = useFotografo();
 
-  const [form,     setForm]     = useState<FormData>({ ...EMPTY, ...inicial });
+  const [form,     setForm]     = useState<FormData>({ ...EMPTY, ...inicial, data_lancamento: inicial?.id ? (inicial.data_lancamento ?? "") : hojeBR() });
   const [saving,   setSaving]   = useState(false);
   const [error,    setError]    = useState("");
 
@@ -436,6 +437,7 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
   const handleSave = async (navegar = true, agendaConfirmada = false): Promise<boolean> => {
     if (!form.nome.trim()) { setError("Nome é obrigatório."); return false; }
     if (flags.pede_data && !form.data_evento) { setError("A data do evento é obrigatória para esta categoria."); return false; }
+    if ((!isEditing || form.data_lancamento) && !isValidDate(form.data_lancamento)) { setError("Data de lançamento inválida."); return false; }
     if (form.data_evento && !isValidDate(form.data_evento)) { setError("Data do evento inválida."); return false; }
     for (const plano of planos) {
       if (plano.dataPrazo && !isValidDate(plano.dataPrazo)) { setError("Data de vencimento do plano de pagamento inválida."); return false; }
@@ -502,13 +504,14 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
       eh_casamento:    flags.pede_local ? form.eh_casamento : false,
       data_entrega:    null,
       observacoes:     form.observacoes.trim() || null,
+      ...(form.data_lancamento ? { data_lancamento: form.data_lancamento } : {}),
       updated_at:      new Date().toISOString(),
       // O vínculo com a oportunidade só é gravado na CRIAÇÃO. A edição nunca toca nele: antes o
       // payload mandava `inicial?.oportunidade_id ?? null` e, como o detalhe do pedido não carrega
       // esse campo no form, a primeira edição apagava o vínculo (relatório de Leads passava a
       // contar o pedido como venda direta e duplicava o fechamento).
       ...(!isEditing
-        ? { oportunidade_id: inicial?.oportunidade_id ?? null, data_lancamento: hojeBR(), crm_nativo: true }
+        ? { oportunidade_id: inicial?.oportunidade_id ?? null, crm_nativo: true }
         : {}),
     };
 
@@ -588,6 +591,12 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
         }
         if (entries.length > 0) await sb.from("crm_financial_entries").insert(entries);
       }
+      // Data de lançamento mudou → as parcelas já pagas do pedido também passam para a nova
+      // competência (as em aberto já foram recriadas com ela acima; os custos, no recálculo).
+      if (inicial?.data_lancamento && form.data_lancamento && form.data_lancamento !== inicial.data_lancamento) {
+        await sb.from("crm_financial_entries").update({ data_competencia: form.data_lancamento })
+          .eq("pedido_id", id).eq("tipo", "receita").eq("status", "pago").eq("internal_account_type", "pedido");
+      }
     } else {
       const { data, error: err } = await sb.from("crm_orders").insert(payload).select("id").single();
       if (err) { setError(err.message); setSaving(false); return false; }
@@ -605,7 +614,7 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
         }
         await sb.from("crm_opportunities").update({
           status:          "venda_efetuada",
-          data_fechamento: hojeBR(),
+          data_fechamento: form.data_lancamento,
           ...(ultimaEtapaId ? { etapa_id: ultimaEtapaId } : {}),
         }).eq("id", inicial.oportunidade_id);
       }
@@ -649,7 +658,7 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
               descricao:             p.label,
               valor:                 p.valor,
               vencimento:            p.vencimento,
-              data_competencia:      hojeBR(), // pedido novo: data do pedido = hoje
+              data_competencia:      form.data_lancamento, // competência = data de lançamento do pedido
               status:                "pendente",
               parcela:               plano.numParcelas > 1 ? p.label.match(/Parcela (\d+)/)?.[1] ?? null : null,
               internal_account_type: "pedido",
@@ -773,6 +782,9 @@ export default function FormPedido({ inicial, onSalvo, onCancelar }: Props) {
               onChange={v => upd("canal_origem", v)}
               placeholder="De onde veio este pedido…"
             />
+          </Field>
+          <Field label="Data de lançamento *">
+            <input type="date" value={form.data_lancamento} onChange={e => upd("data_lancamento", e.target.value)} style={inputStyle} />
           </Field>
         </div>
         {/* Data / Horário / Convidados — cada um com a própria flag da categoria */}

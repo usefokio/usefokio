@@ -618,6 +618,7 @@ export default function PedidoDetailPage() {
             total:          pedido.total != null ? formatNum(pedido.total) : "",
             discount:       formatNum(pedido.discount ?? 0),
             other_expenses: formatNum(pedido.other_expenses ?? 0),
+            data_lancamento: pedido.data_lancamento ?? "",
             data_evento:    pedido.data_evento ?? "",
             hora_evento:    pedido.hora_evento ?? "",
             local_evento:   pedido.local_evento ?? "",
