@@ -85,7 +85,8 @@ export default function PaginasMenuPage() {
   async function salvarEdicao(it: SiteMenuItem) {
     const nome = edNome.trim() || it.label;
     const patch: Partial<SiteMenuItem> = { label: nome };
-    if (it.tipo === "link") { let u = edUrl.trim(); if (u && !/^https?:\/\//.test(u)) u = "https://" + u; patch.href = u || it.href; }
+    // Endereço interno do site ("/pagina") fica como está; só endereço externo ganha https://
+    if (it.tipo === "link") { let u = edUrl.trim(); if (u && !/^(https?:\/\/|\/)/.test(u)) u = "https://" + u; patch.href = u || it.href; }
     setItens((prev) => prev.map((i) => i.id === it.id ? { ...i, ...patch } : i));
     const sb = createClient();
     await sb.from("site_menu").update(patch).eq("id", it.id);
@@ -127,7 +128,7 @@ export default function PaginasMenuPage() {
   }
   async function adicionarLink() {
     if (!fotografo || !novoTitulo.trim() || !novoUrl.trim()) return;
-    let url = novoUrl.trim(); if (!/^https?:\/\//.test(url)) url = "https://" + url;
+    let url = novoUrl.trim(); if (!/^(https?:\/\/|\/)/.test(url)) url = "https://" + url;
     const { data } = await createClient().from("site_menu").insert({ fotografo_id: fotografo.id, label: novoTitulo.trim(), href: url, tipo: "link", ordem: proxOrdem(), visivel: true }).select("*").single();
     if (data) setItens((prev) => [...prev, data as SiteMenuItem]);
     setAdd(null); setNovoTitulo(""); setNovoUrl("");
