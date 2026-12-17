@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 
 export default function RecuperarSenhaPage() {
   const [email, setEmail]     = useState("");
@@ -23,13 +22,16 @@ export default function RecuperarSenhaPage() {
     setLoading(true);
     setError("");
 
-    const supabase = createClient();
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=/login/nova-senha`,
+    // Envio pelo servidor (link funciona em qualquer navegador/aparelho)
+    const res = await fetch("/api/auth/recuperar-senha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim() }),
     });
+    const body = await res.json().catch(() => ({}));
 
     setLoading(false);
-    if (err) { setError(err.message); return; }
+    if (!res.ok) { setError(body.error ?? "Não foi possível enviar o email."); return; }
     setEnviado(true);
   }
 

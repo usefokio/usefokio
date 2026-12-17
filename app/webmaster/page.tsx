@@ -232,6 +232,7 @@ export default function WebmasterPage() {
   const [excluindo,       setExcluindo]       = useState(false);
   const [erroExcluir,     setErroExcluir]     = useState("");
   const [resetando,       setResetando]       = useState<string | null>(null);
+  const [enviandoReset,   setEnviandoReset]   = useState<string | null>(null);
   const [ativando,        setAtivando]        = useState<string | null>(null);
   const [modalAtivacao,   setModalAtivacao]   = useState<{ id: string; nome: string } | null>(null);
   const [periodoAtivacao, setPeriodoAtivacao] = useState<"mensal" | "anual">("mensal");
@@ -325,6 +326,21 @@ export default function WebmasterPage() {
       headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
     });
     setResetando(null);
+  }
+
+  async function enviarResetSenha(f: FotografoStats) {
+    if (!confirm(`Enviar e-mail de redefinição de senha para ${f.email}?`)) return;
+    setEnviandoReset(f.id);
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/webmaster/enviar-reset-senha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+      body: JSON.stringify({ fotografo_id: f.id }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setEnviandoReset(null);
+    alert(res.ok ? `E-mail de redefinição enviado para ${body.email ?? f.email}.` : `Erro: ${body.error ?? "falha ao enviar"}`);
   }
 
   async function excluirFotografo() {
@@ -517,6 +533,14 @@ export default function WebmasterPage() {
                           style={{ padding: "5px 12px", borderRadius: 7, border: "none", background: f.aprovado ? "rgba(239,68,68,0.1)" : "rgba(5,150,105,0.1)", color: f.aprovado ? "#EF4444" : "#059669", fontSize: 11, fontWeight: 600, cursor: pendingIds.has(f.id) ? "default" : "pointer", opacity: pendingIds.has(f.id) ? 0.6 : 1, whiteSpace: "nowrap" }}
                         >
                           {pendingIds.has(f.id) ? "…" : f.aprovado ? "Suspender" : "Aprovar"}
+                        </button>
+                        <button
+                          onClick={() => enviarResetSenha(f)}
+                          disabled={enviandoReset === f.id}
+                          title="Enviar e-mail de redefinição de senha"
+                          style={{ padding: "5px 10px", borderRadius: 7, border: "none", background: "rgba(37,99,235,0.08)", color: "#2563EB", fontSize: 11, fontWeight: 600, cursor: enviandoReset === f.id ? "default" : "pointer", whiteSpace: "nowrap" }}
+                        >
+                          {enviandoReset === f.id ? "Enviando…" : "🔑 Reset senha"}
                         </button>
                         <button
                           onClick={() => { setModalExcluir(f); setConfirmEmail(""); setErroExcluir(""); }}
